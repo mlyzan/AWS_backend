@@ -11,13 +11,19 @@
     "@types/jest": "^30",
     "@types/node": "^24.13.1",
     "aws-cdk": "2.1126.0",
+    "esbuild": "^0.28.1",
     "jest": "^30",
     "ts-jest": "^29",
     "ts-node": "^10.9.2",
     "typescript": "~5.9.3"
   },
   "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1068.0",
+    "@types/aws-lambda": "^8.10.162",
+    "@types/uuid": "^10.0.0",
     "aws-cdk-lib": "^2.257.0",
-    "constructs": "^10.5.0"
+    "aws-lambda": "^1.0.7",
+    "constructs": "^10.5.0",
+    "uuid": "^14.0.0"
   }
 }
