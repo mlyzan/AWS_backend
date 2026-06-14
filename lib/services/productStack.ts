@@ -14,7 +14,7 @@ export const ProductsTableName = 'Products';
 export const StockTableName = 'Stock';
 
 export class ProductLambdaStack extends cdk.Stack {
-  public readonly productSqs: sqs.Queue;
+  public readonly catalogItemsQueue: sqs.Queue;
 
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
@@ -43,8 +43,8 @@ export class ProductLambdaStack extends cdk.Stack {
       entry,
     };
 
-    const productSqs = new sqs.Queue(this, "product-sqs");
-    this.productSqs = productSqs;
+    const catalogItemsQueue = new sqs.Queue(this, "product-sqs");
+    this.catalogItemsQueue = catalogItemsQueue;
 
     const createProductTopic = new sns.Topic(this, "createProductTopic", {
       topicName: "createProductTopic",
@@ -68,7 +68,7 @@ export class ProductLambdaStack extends cdk.Stack {
     stockTable.grantWriteData(catalogBatchProcessor);
     createProductTopic.grantPublish(catalogBatchProcessor);
 
-    catalogBatchProcessor.addEventSource(new SqsEventSource(productSqs, {batchSize: 5}));
+    catalogBatchProcessor.addEventSource(new SqsEventSource(catalogItemsQueue, {batchSize: 5}));
 
     const addProductLambda = new NodejsFunction(this, 'createProduct', {
       ...commonProps,

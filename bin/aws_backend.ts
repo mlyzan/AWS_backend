@@ -7,6 +7,6 @@ import { ImportServiceStack } from '../lib/services/import-service-stack';
 const app = new cdk.App();
 const productLambdaStack = new ProductLambdaStack(app, 'ProductLambdaStack', {});
 new ImportServiceStack(app, 'ImportServiceStack', {
-  productSqs: productLambdaStack.productSqs,
+  catalogItemsQueue: productLambdaStack.catalogItemsQueue,
 });
   

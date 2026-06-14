@@ -2,6 +2,7 @@ import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as cdk from 'aws-cdk-lib';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as path from 'path';
+import * as apigateway from "aws-cdk-lib/aws-apigateway";
 import * as sqs from 'aws-cdk-lib/aws-sqs';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LambdaDestination } from 'aws-cdk-lib/aws-s3-notifications';
@@ -11,14 +12,14 @@ export const ImportBucketName = 'import-service-bucket-vmliuzan';
 export const UploadedPrefix = 'uploaded/';
 
 interface ImportServiceStackProps extends cdk.StackProps {
-  productSqs: sqs.IQueue;
+  catalogItemsQueue: sqs.IQueue;
 }
 
 export class ImportServiceStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: ImportServiceStackProps) {
     super(scope, id, props);
 
-    const { productSqs } = props;
+    const { catalogItemsQueue } = props;
 
     const bucket = new s3.Bucket(this, 'ProductBucket', {
       bucketName: ImportBucketName,
@@ -42,12 +43,12 @@ export class ImportServiceStack extends cdk.Stack {
       handler: 'importFileParser',
       environment: {
         BUCKET_NAME: bucket.bucketName,
-        SQS_QUEUE_URL: productSqs.queueUrl,
+        SQS_QUEUE_URL: catalogItemsQueue.queueUrl,
       },
     });
 
     bucket.grantRead(importFileParser);
-    productSqs.grantSendMessages(importFileParser);
+    catalogItemsQueue.grantSendMessages(importFileParser);
 
     bucket.addEventNotification(
       s3.EventType.OBJECT_CREATED,
