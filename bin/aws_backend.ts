@@ -1,7 +1,12 @@
 #!/usr/bin/env node
+import 'dotenv/config'; 
 import * as cdk from 'aws-cdk-lib/core';
 import { ProductLambdaStack } from '../lib/services/productStack';
+import { ImportServiceStack } from '../lib/services/import-service-stack';
 
 const app = new cdk.App();
-new ProductLambdaStack(app, 'ProductLambdaStack', {});
+const productLambdaStack = new ProductLambdaStack(app, 'ProductLambdaStack', {});
+new ImportServiceStack(app, 'ImportServiceStack', {
+  productSqs: productLambdaStack.productSqs,
+});
   
