@@ -1,10 +1,13 @@
 import { Handler } from 'aws-lambda';
 import { DynamoDBClient, PutItemCommand, GetItemCommand, ScanCommand } from "@aws-sdk/client-dynamodb";
+import { SNSClient, PublishCommand } from "@aws-sdk/client-sns";
 import { v4 as uuidv4 } from 'uuid';
 import { ProductsTableName, StockTableName } from './productStack';
+import { SQSEvent } from "aws-lambda";
 
-
-const dynamoDB = new DynamoDBClient({ region: 'us-east-1' });
+export const defaultRegion = 'us-east-1';
+const dynamoDB = new DynamoDBClient({ region: process.env.REGION || defaultRegion });
+const sns = new SNSClient({ region: process.env.REGION || defaultRegion });
 
 export interface ProductEntity {
   id: string; // uuid
@@ -189,4 +192,21 @@ export const fillProductsTable = async () => {
     }
   }
 
+};
+
+export const catalogBatchProcessor = async (event: SQSEvent) => {
+  const created: any[] = [];
+  for await (const record of event.Records) {
+    const product = await createProductData(JSON.parse(record.body));
+    created.push(product);
+  }
+
+  console.log(`CREATE_PRODUCT_TOPIC_ARN: ${process.env.CREATE_PRODUCT_TOPIC_ARN}`);
+  if (created.length > 0 && process.env.CREATE_PRODUCT_TOPIC_ARN) {
+    await sns.send(new PublishCommand({
+      TopicArn: process.env.CREATE_PRODUCT_TOPIC_ARN,
+      Subject: 'Products created',
+      Message: JSON.stringify({ count: created.length, products: created }, null, 2),
+    }));
+  }
 };

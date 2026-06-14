@@ -5,11 +5,17 @@ import * as cdk from 'aws-cdk-lib';
 import * as path from 'path';
 import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import { Construct } from 'constructs';
+import * as sqs from "aws-cdk-lib/aws-sqs";
+import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
+import * as sns from "aws-cdk-lib/aws-sns";
+import * as snsSubscriptions from "aws-cdk-lib/aws-sns-subscriptions";
 
 export const ProductsTableName = 'Products';
 export const StockTableName = 'Stock';
 
 export class ProductLambdaStack extends cdk.Stack {
+  public readonly catalogItemsQueue: sqs.Queue;
+
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
 
@@ -36,6 +42,33 @@ export class ProductLambdaStack extends cdk.Stack {
       timeout: cdk.Duration.seconds(5),
       entry,
     };
+
+    const catalogItemsQueue = new sqs.Queue(this, "product-sqs");
+    this.catalogItemsQueue = catalogItemsQueue;
+
+    const createProductTopic = new sns.Topic(this, "createProductTopic", {
+      topicName: "createProductTopic",
+    });
+
+    createProductTopic.addSubscription(
+      new snsSubscriptions.EmailSubscription(process.env.EMAIL_ADDRESS || 'volodymyr_mliuzan@epam.com')
+    );
+
+    const catalogBatchProcessor = new NodejsFunction(this, 'catalogBatchProcessor', {
+      ...commonProps,
+      handler: 'catalogBatchProcessor',
+      environment: {
+        PRODUCTS_TABLE_NAME: ProductsTableName,
+        STOCK_TABLE_NAME: StockTableName,
+        CREATE_PRODUCT_TOPIC_ARN: createProductTopic.topicArn,
+      },
+    });
+
+    productsTable.grantWriteData(catalogBatchProcessor);
+    stockTable.grantWriteData(catalogBatchProcessor);
+    createProductTopic.grantPublish(catalogBatchProcessor);
+
+    catalogBatchProcessor.addEventSource(new SqsEventSource(catalogItemsQueue, {batchSize: 5}));
 
     const addProductLambda = new NodejsFunction(this, 'createProduct', {
       ...commonProps,
